@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "NeuroCheck · Test de ictus",
+  "short_name": "NeuroCheck",
+  "description": "Test rápido de señales de ictus en 60 segundos: sonrisa, habla y brazo.",
+  "lang": "es-ES",
+  "start_url": "./?app=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1450d2",
+  "theme_color": "#1450d2",
+  "categories": ["health", "medical"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

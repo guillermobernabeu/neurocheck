@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NeuroCheck</title>
 <meta name="claude:search" content="Prototipo de app móvil que guía un test rápido de señales de ictus en tres pruebas: sonrisa con la cámara, repetir una frase y mantener el brazo estirado. Al final muestra un resultado verde o rojo con un botón para llamar al 112 y avisar a la familia. Parecido a una app de primeros auxilios o de emergencias.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1450d2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NeuroCheck">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -31,6 +38,21 @@ h1,h2{line-height:1.08;text-wrap:balance;margin:0}
 </style>
 </head>
 <body>
+<style>
+.splash{position:fixed;inset:0;z-index:50;background:linear-gradient(160deg,#2a66e6,#0f3fae);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;transition:opacity .45s}
+.splash.on{display:flex}.splash.out{opacity:0}
+.splash svg{width:132px;height:132px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.25))}
+.splash .nm{font-size:38px;font-weight:700;letter-spacing:-.5px}.splash .tg{font-size:18px;opacity:.85}
+.splash .ln{stroke-dasharray:600;stroke-dashoffset:600;animation:draw 1.3s .15s ease-out forwards}
+.install{display:none;margin-top:16px;padding:16px;border-radius:16px;background:var(--card);align-items:center;gap:14px}
+.install.on{display:flex}.install img{width:52px;height:52px;border-radius:12px;flex:none}
+.install div{flex:1}.install b{display:block}.install .btn{width:auto;min-height:48px;padding:10px 16px;font-size:16px;flex:none}
+@media (display-mode:standalone){.install{display:none!important}}
+</style>
+<div class="splash" id="splash" aria-hidden="true">
+  <svg viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#ffffff" fill-opacity=".12"/><circle cx="256" cy="256" r="150" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="10"/><path class="ln" d="M96 268h82l20-58 34 112 28-80 18 26h138" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="nm">NeuroCheck</div><div class="tg">Cada minuto cuenta</div>
+</div>
 <style>
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:19px}
@@ -78,6 +100,7 @@ input[type=time]{width:100%;min-height:52px;margin-top:10px;font-size:16px;font-
   </div>
   <button class="btn" id="go">Empezar test</button>
   <p class="muted" style="margin-top:12px">NeuroCheck no hace diagnósticos: te ayuda a no perder tiempo. Ante cualquier duda, llama al <b>112</b>.</p>
+  <div class="install" id="install"><img src="icons/icon-192.png" alt=""><div><b>Instala NeuroCheck</b><span class="muted">Ábrela como una app, a pantalla completa y sin internet.</span></div><button class="btn" id="installBtn">Instalar</button></div>
   <details class="learn"><summary>Aprende a reconocer un ictus</summary>
     <h3>Síntomas del ictus (aparecen de golpe)</h3>
     <div class="fast"><div><b>Cara</b>Un lado de la boca cae al sonreír.</div><div><b>Brazo</b>Un brazo o una pierna pierde fuerza.</div><div><b>Habla</b>Habla raro, arrastra palabras o no entiende.</div><div><b>Equilibrio</b>Mareo fuerte o pierde el equilibrio.</div><div><b>Visión</b>Deja de ver por un ojo o ve doble.</div><div><b>Dolor de cabeza</b>Muy fuerte y repentino, sin causa clara.</div></div>
@@ -202,6 +225,15 @@ $('#go').onclick=async()=>{
   say('Prueba uno. Pídele que sonría enseñando los dientes. La app lo detecta sola.');startFace();
 };
 let motionOK=null;
+
+/* ---- app instalable: portada, botón de instalar y modo sin internet ---- */
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone||/[?&]app=1/.test(location.search);
+if(standalone){const sp=$('#splash');sp.classList.add('on');setTimeout(()=>sp.classList.add('out'),1500);setTimeout(()=>sp.classList.remove('on'),2000)}
+let deferred=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone)$('#install').classList.add('on')});
+$('#installBtn').onclick=async()=>{if(!deferred)return;deferred.prompt();const r=await deferred.userChoice;deferred=null;if(r.outcome==='accepted')$('#install').classList.remove('on')};
+addEventListener('appinstalled',()=>$('#install').classList.remove('on'));
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('./sw.js').catch(()=>{})}
 
 /* ---- permisos: el navegador muestra su propio aviso para pedirlos ---- */
 const PK={camera:{i:'📷',n:'la cámara',why:'para ver la sonrisa'},microphone:{i:'🎤',n:'el micrófono',why:'para escuchar la frase'},motion:{i:'💪',n:'el sensor de movimiento',why:'para notar si el brazo cae'}};
