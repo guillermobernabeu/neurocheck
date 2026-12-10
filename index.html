@@ -53,6 +53,10 @@ h1,h2{line-height:1.08;text-wrap:balance;margin:0}
 .opt{min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;font-size:16px;font-family:inherit;cursor:pointer}
 .opt.sel{border-color:var(--blue);color:var(--blue)}
 input[type=time]{width:100%;min-height:52px;margin-top:10px;font-size:16px;font-family:inherit;border-radius:12px;border:2px solid var(--line);padding:0 12px;background:var(--bg);color:var(--ink)}
+.intro{text-align:center;margin:0 auto;max-width:420px}
+.intro h1{font-size:clamp(32px,9vw,44px)}.intro .sub{font-size:clamp(20px,5.5vw,24px);font-weight:700;color:var(--blue);margin:6px 0 10px}.intro .muted{margin:0;text-wrap:balance}
+.todo{margin-top:12px;padding:14px 16px;border-radius:14px;border:2px solid var(--red)}.todo b{color:var(--red)}.todo ol{margin:8px 0 0;padding-left:20px}
+.learn h3{font-size:17px;margin:16px 0 6px}
 .learn{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
 .learn summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
 .fast{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:8px}
@@ -65,8 +69,8 @@ input[type=time]{width:100%;min-height:52px;margin-top:10px;font-size:16px;font-
     <path d="M200 40v120M160 60c-20 10-22 40-6 50M240 60c20 10 22 40 6 50M150 120c10 18 34 22 50 14M250 120c-10 18-34 22-50 14" fill="none" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/>
     <path class="pulse" d="M20 110h110l14-34 22 68 18-48 12 14h184" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
   </svg></div>
-  <h1 style="font-size:clamp(30px,8vw,42px)">¿Puede ser un ictus? Compruébalo en 60 segundos</h1>
-  <p class="muted" style="margin:10px 0 0">Tres pruebas guiadas con el móvil: sonrisa, habla y brazo. La app te habla en voz alta.</p>
+  <div class="intro"><h1>¿Puede ser un ictus?</h1><p class="sub">Compruébalo en 60 segundos</p>
+  <p class="muted">Tres pruebas guiadas con el móvil: sonrisa, habla y brazo. La app te habla en voz alta.</p></div>
   <div class="when">
     <label>¿Cuándo empezaron los síntomas?</label>
     <div class="row"><button class="opt sel" id="w-now">Ahora mismo</button><button class="opt" id="w-before">Antes, a las…</button></div>
@@ -74,9 +78,10 @@ input[type=time]{width:100%;min-height:52px;margin-top:10px;font-size:16px;font-
   </div>
   <button class="btn" id="go">Empezar test</button>
   <p class="muted" style="margin-top:12px">NeuroCheck no hace diagnósticos: te ayuda a no perder tiempo. Ante cualquier duda, llama al <b>112</b>.</p>
-  <details class="learn"><summary>Aprende los síntomas del ictus</summary>
-    <div class="fast"><div><b>Cara</b>Un lado de la boca cae al sonreír.</div><div><b>Brazo</b>Un brazo pierde fuerza y cae.</div><div><b>Habla</b>Habla raro, arrastra palabras o no entiende.</div><div><b>Tiempo</b>Llama al 112 y apunta la hora.</div></div>
-    <p class="muted">También pueden aparecer pérdida de equilibrio o de visión de golpe.</p>
+  <details class="learn"><summary>Aprende a reconocer un ictus</summary>
+    <h3>Síntomas del ictus (aparecen de golpe)</h3>
+    <div class="fast"><div><b>Cara</b>Un lado de la boca cae al sonreír.</div><div><b>Brazo</b>Un brazo o una pierna pierde fuerza.</div><div><b>Habla</b>Habla raro, arrastra palabras o no entiende.</div><div><b>Equilibrio</b>Mareo fuerte o pierde el equilibrio.</div><div><b>Visión</b>Deja de ver por un ojo o ve doble.</div><div><b>Dolor de cabeza</b>Muy fuerte y repentino, sin causa clara.</div></div>
+    <div class="todo"><b>Qué hacer: el tiempo es clave</b><ol><li>Llama al 112 aunque los síntomas se pasen.</li><li>Apunta la hora en que empezaron.</li><li>No le des comida, bebida ni medicinas.</li></ol></div>
   </details>
 </section>
 
@@ -95,11 +100,11 @@ input[type=time]{width:100%;min-height:52px;margin-top:10px;font-size:16px;font-
 <section class="screen" id="s-face">
   <div class="steps"><i class="done"></i><i></i><i></i></div>
   <h2 style="font-size:30px">1 · Sonrisa 😊</h2>
-  <p class="muted">Pon la cámara frente a su cara y pídele que <b>sonría enseñando los dientes</b>.</p>
+  <p class="muted">Pon la cámara frente a su cara y pídele que <b>sonría enseñando los dientes</b>. La app detecta la sonrisa sola.</p>
   <div class="cam" id="cam"><video id="vid" class="mirror" playsinline muted></video><canvas id="ov" class="mirror"></canvas><div class="msg" id="camMsg">Cargando la IA de la cara…</div></div>
   <div class="meter"><div class="lab"><span>Simetría de la sonrisa</span><b id="symTxt">–</b></div><div class="bar"><div class="fill" id="symBar"></div></div></div>
-  <button class="btn" id="faceGo" disabled>Analizar sonrisa (3 s)</button>
-  <label class="btn ghost" id="photoBtn" style="margin-top:10px" hidden>Hacer una foto de la sonrisa<input type="file" accept="image/*" capture="user" id="photo" hidden></label>
+  <button class="btn" id="faceGo" disabled>Analizar ahora</button>
+  <label class="btn ghost" id="photoBtn" style="margin-top:10px">Hacer una foto de la sonrisa<input type="file" accept="image/*" capture="user" id="photo" hidden></label>
   <div class="manual"><p>¿O lo ves tú? ¿Un lado de la boca o de la cara está caído?</p>
     <div class="row"><button class="btn red" data-face="1">Sí, caído</button><button class="btn ghost" data-face="0">No, igual</button></div></div>
 </section>
@@ -177,43 +182,47 @@ $('#w-before').onclick=()=>{useNow=false;$('#w-before').classList.add('sel');$('
 $('#go').onclick=()=>{
   R.onset=new Date();
   if(!useNow&&$('#w-time').value){const[h,m]=$('#w-time').value.split(':').map(Number);const d=new Date();d.setHours(h,m,0,0);if(d>new Date())d.setDate(d.getDate()-1);R.onset=d}
-  show('s-face');say('Prueba uno. Pídele que sonría enseñando los dientes.');startFace();
+  show('s-face');say('Prueba uno. Pídele que sonría enseñando los dientes. La app lo detecta sola.');startFace();
 };
 
 /* ---- prueba 1: cara con MediaPipe ---- */
-let fl=null,stream=null,raf=0,live=null,sampling=null;
-const vid=$('#vid'),ov=$('#ov'),ctx=ov.getContext('2d');
+let fl=null,modelP=null,stream=null,raf=0,lastT=0,smileStart=0,buf=[],analyzing=false,faceClosed=false;
+const vid=$('#vid'),ov=$('#ov'),ctx=ov.getContext('2d'),camMsg=$('#camMsg');
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
 async function loadModel(){
-  if(fl)return fl;
   const {FaceLandmarker,FilesetResolver}=await import('./lib/vision_bundle.mjs');
   const files=await FilesetResolver.forVisionTasks(new URL('./lib/wasm',location.href).href);
   const opts=d=>({baseOptions:{modelAssetPath:new URL('./lib/face_landmarker.task',location.href).href,delegate:d},outputFaceBlendshapes:true,runningMode:'VIDEO',numFaces:1});
-  try{fl=await FaceLandmarker.createFromOptions(files,opts('GPU'))}catch(e){fl=await FaceLandmarker.createFromOptions(files,opts('CPU'))}
+  try{fl=await withTimeout(FaceLandmarker.createFromOptions(files,opts('GPU')),12000)}
+  catch(e){fl=await FaceLandmarker.createFromOptions(files,opts('CPU'))}
   return fl;
 }
-/* mide la asimetría: comisuras de la boca respecto a la línea de los ojos + puntuación de sonrisa izq/dcha */
+const getModel=()=>modelP||(modelP=loadModel().catch(e=>{modelP=null;throw e}));
+/* precarga la IA en cuanto se abre la app, para que no haya que esperar luego */
+setTimeout(()=>{getModel().catch(()=>{})},300);
+
+/* mide la asimetría: comisuras de la boca respecto a la línea de los ojos + sonrisa izq/dcha */
 function measure(res){
-  const L=res.faceLandmarks&&res.faceLandmarks[0];if(!L)return null;
+  const L=res&&res.faceLandmarks&&res.faceLandmarks[0];if(!L)return null;
   const eL=L[33],eR=L[263],mL=L[61],mR=L[291];
   const ex=eR.x-eL.x,ey=eR.y-eL.y,d=Math.hypot(ex,ey)||1;
-  const below=p=>((p.x-eL.x)*(-ey)+(p.y-eL.y)*ex)/d/d; /* distancia perpendicular, normalizada */
+  const below=p=>((p.x-eL.x)*(-ey)+(p.y-eL.y)*ex)/d/d;
   const geo=Math.abs(below(mL)-below(mR));
   const cat=(res.faceBlendshapes&&res.faceBlendshapes[0]?res.faceBlendshapes[0].categories:[]);
   const g=n=>(cat.find(c=>c.categoryName===n)||{score:0}).score;
   const sL=g('mouthSmileLeft'),sR=g('mouthSmileRight');
   const smile=Math.max(sL,sR),diff=Math.abs(sL-sR);
-  const score=Math.max(geo/0.07,smile>0.25?diff/0.3:0); /* 1 = umbral de alarma */
+  const score=Math.max(geo/0.07,smile>0.15?diff/0.3:0); /* 1 = umbral de alarma */
   return {L,geo,smile,diff,score};
 }
-function drawPts(m){
-  ov.width=vid.videoWidth||ov.clientWidth;ov.height=vid.videoHeight||ov.clientHeight;
-  ctx.clearRect(0,0,ov.width,ov.height);if(!m)return;
-  const W=ov.width,H=ov.height,P=i=>[m.L[i].x*W,m.L[i].y*H];
+function drawPts(m,W,H){
+  ov.width=W;ov.height=H;ctx.clearRect(0,0,W,H);if(!m)return;
+  const P=i=>[m.L[i].x*W,m.L[i].y*H];
   ctx.fillStyle='rgba(91,140,255,.55)';
   for(let i=0;i<m.L.length;i+=4){const[x,y]=P(i);ctx.fillRect(x-1.5,y-1.5,3,3)}
-  const bad=m.score>=1;ctx.strokeStyle=bad?'#ff4d55':'#37c27a';ctx.lineWidth=4;
+  const c=m.score>=1?'#ff4d55':'#37c27a';ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=Math.max(3,W/160);
   [[33,263],[61,291]].forEach(([a,b])=>{const[x1,y1]=P(a),[x2,y2]=P(b);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()});
-  [61,291].forEach(i=>{const[x,y]=P(i);ctx.fillStyle=bad?'#ff4d55':'#37c27a';ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.fill()});
+  [61,291].forEach(i=>{const[x,y]=P(i);ctx.beginPath();ctx.arc(x,y,Math.max(6,W/80),0,7);ctx.fill()});
 }
 function setMeter(m){
   if(!m){$('#symTxt').textContent='sin cara';$('#symBar').style.width='0';return}
@@ -221,70 +230,106 @@ function setMeter(m){
   $('#symTxt').textContent=pct+' %';$('#symBar').style.width=pct+'%';
   $('#symBar').style.background=m.score>=1?'var(--red)':'var(--green)';
 }
-function loop(){
-  if(!fl||vid.readyState<2){raf=requestAnimationFrame(loop);return}
-  let m=null;try{m=measure(fl.detectForVideo(vid,performance.now()))}catch(e){}
-  live=m;drawPts(m);setMeter(m);if(!sampling)$('#camMsg').textContent=m?(m.smile>0.25?'Cara detectada · sonriendo':'Cara detectada: pídele que sonría'):'Acerca la cámara a la cara';if(sampling&&m&&m.smile>0.25)sampling.push(m);
+function finishFace(frames){
+  if(analyzing||faceClosed)return;analyzing=true;
+  const avg=frames.reduce((a,m)=>a+m.score,0)/frames.length;
+  const bad=avg>=1,pct=Math.round(Math.max(0,100-avg*50));
+  camMsg.textContent=bad?'⚠️ Un lado de la boca sube menos':'✓ Sonrisa simétrica';
+  say(bad?'Un lado de la boca sube menos.':'Sonrisa simétrica.');
+  setTimeout(()=>faceDone(bad,bad?'Un lado de la boca sube menos (simetría '+pct+' %)':'Sonrisa simétrica ('+pct+' %)'),1300);
+}
+function loop(t){
   raf=requestAnimationFrame(loop);
+  if(!fl||vid.readyState<2||analyzing||t-lastT<60)return;lastT=t;
+  let m=null;try{m=measure(fl.detectForVideo(vid,performance.now()))}catch(e){}
+  drawPts(m,vid.videoWidth,vid.videoHeight);setMeter(m);
+  const now=performance.now();
+  if(m){buf.push(Object.assign(m,{t:now}))}buf=buf.filter(x=>now-x.t<2500);
+  if(!m){smileStart=0;camMsg.textContent='Acerca la cámara: no veo la cara';return}
+  if(m.smile>0.12){
+    if(!smileStart)smileStart=now;
+    const held=now-smileStart;
+    camMsg.textContent='Sonrisa detectada… mantenla ('+Math.max(0,Math.ceil((1500-held)/1000))+' s)';
+    if(held>=1500)finishFace(buf.filter(x=>x.t>=smileStart));
+  }else{smileStart=0;camMsg.textContent='Cara detectada: pídele que sonría'}
 }
 async function startFace(){
-  const msg=$('#camMsg');msg.hidden=false;msg.textContent='Cargando la IA de la cara…';
-  try{await loadModel()}catch(e){msg.textContent='No se ha podido cargar la IA aquí. Responde abajo con los botones.';return}
+  faceClosed=false;analyzing=false;buf=[];smileStart=0;
+  vid.hidden=false;ov.classList.add('mirror');$('#cam').querySelectorAll('img').forEach(i=>i.remove());
+  camMsg.textContent='Cargando la IA de la cara…';
+  try{await getModel()}catch(e){camMsg.textContent='No se ha podido cargar la IA. Haz una foto o responde abajo.';return}
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640}},audio:false});
-    vid.srcObject=stream;await vid.play();msg.textContent='Cámara lista: busca la cara…';
-    $('#faceGo').disabled=false;loop();
-  }catch(e){
-    msg.textContent='La cámara en directo no está disponible. Haz una foto de la sonrisa o responde abajo.';
-    $('#photoBtn').hidden=false;
-  }
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:480},height:{ideal:640}},audio:false});
+    vid.srcObject=stream;await vid.play();$('#faceGo').disabled=false;
+    if(fl.__mode!=='VIDEO'){await fl.setOptions({runningMode:'VIDEO'});fl.__mode='VIDEO'}
+    cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+  }catch(e){camMsg.textContent='La cámara en directo no está disponible. Haz una foto o responde abajo.'}
 }
 function stopCam(){cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
-function faceDone(bad,why){R.face={bad,why};stopCam();show('s-speech');say('Prueba dos. Pídele que repita la frase: hoy hace un buen día para pasear.')}
+function faceDone(bad,why){if(faceClosed)return;faceClosed=true;R.face={bad,why};stopCam();show('s-speech');say('Prueba dos. Pulsa grabar y pídele que repita la frase.')}
+/* botón manual: analiza lo que se ha visto en los últimos 2 segundos */
 $('#faceGo').onclick=()=>{
-  sampling=[];$('#faceGo').disabled=true;$('#faceGo').textContent='Analizando… que siga sonriendo';
-  setTimeout(()=>{
-    const s=sampling;sampling=null;$('#faceGo').disabled=false;$('#faceGo').textContent='Analizar sonrisa (3 s)';
-    if(s.length<5){$('#camMsg').textContent='No se ve una sonrisa clara. Que sonría más fuerte y repite.';say('No veo bien la sonrisa. Repite.');return}
-    const avg=s.reduce((a,m)=>a+m.score,0)/s.length;
-    faceDone(avg>=1,avg>=1?'Un lado de la boca sube menos (simetría '+Math.round(100-avg*50)+' %)':'Sonrisa simétrica');
-  },3000);
+  const fr=buf.filter(x=>x.smile>0.12),use=fr.length>=3?fr:buf;
+  if(use.length<3){camMsg.textContent='No veo bien la cara. Acerca el móvil y que haya luz.';return}
+  finishFace(use);
 };
+/* foto: para la cámara, reduce la imagen y la analiza una sola vez */
 $('#photo').onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
-  const img=new Image();img.src=URL.createObjectURL(f);await img.decode();
-  const box=$('#cam');box.querySelectorAll('img').forEach(i=>i.remove());box.prepend(img);vid.hidden=true;ov.classList.remove('mirror');
-  try{await fl.setOptions({runningMode:'IMAGE'});const m=measure(fl.detect(img));
-    ov.width=img.naturalWidth;ov.height=img.naturalHeight;
-    const c=ctx;const W=ov.width,H=ov.height;c.clearRect(0,0,W,H);
-    if(!m){$('#camMsg').textContent='No encuentro la cara en la foto. Prueba otra.';return}
-    Object.defineProperty(vid,'videoWidth',{value:W,configurable:true});Object.defineProperty(vid,'videoHeight',{value:H,configurable:true});
-    drawPts(m);setMeter(m);
-    if(m.smile<0.25){$('#camMsg').textContent='No se ve sonrisa en la foto. Haz otra sonriendo.';return}
-    setTimeout(()=>faceDone(m.score>=1,m.score>=1?'Un lado de la boca sube menos':'Sonrisa simétrica'),1400);
-  }catch(err){$('#camMsg').textContent='No se ha podido analizar la foto. Responde abajo.'}
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  stopCam();analyzing=false;camMsg.textContent='Analizando la foto…';
+  try{
+    await getModel();
+    const bmp=await createImageBitmap(f);
+    const k=Math.min(1,720/Math.max(bmp.width,bmp.height)),W=Math.round(bmp.width*k),H=Math.round(bmp.height*k);
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(bmp,0,0,W,H);
+    const img=new Image();img.src=cv.toDataURL('image/jpeg',.9);
+    const box=$('#cam');box.querySelectorAll('img').forEach(i=>i.remove());box.prepend(img);vid.hidden=true;ov.classList.remove('mirror');
+    if(fl.__mode!=='IMAGE'){await fl.setOptions({runningMode:'IMAGE'});fl.__mode='IMAGE'}
+    const m=measure(fl.detect(cv));
+    drawPts(m,W,H);setMeter(m);
+    if(!m){camMsg.textContent='No encuentro la cara en la foto. Prueba con otra.';return}
+    if(m.smile<0.12){camMsg.textContent='En la foto no se ve sonrisa. Haz otra sonriendo.';return}
+    finishFace([m]);
+  }catch(err){camMsg.textContent='No se ha podido analizar la foto. Prueba otra o responde abajo.'}
 };
 document.querySelectorAll('[data-face]').forEach(b=>b.onclick=()=>faceDone(b.dataset.face==='1',b.dataset.face==='1'?'Cara caída (observado)':'Cara igual (observado)'));
 
 /* ---- prueba 2: habla ---- */
 const norm=t=>t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zñ ]/g,' ').split(/\s+/).filter(Boolean);
 const target=norm($('#phrase').textContent);
-function speechDone(bad,why){R.speech={bad,why};show('s-arm');say('Prueba tres. Que sujete el móvil con la palma hacia arriba, el brazo estirado y los ojos cerrados.')}
+let rec=null,recOn=false,fails=0;
+function speechDone(bad,why){if(rec){try{rec.abort()}catch(e){}}recOn=false;R.speech={bad,why};show('s-arm');say('Prueba tres. Que sujete el móvil con la palma hacia arriba, el brazo estirado y los ojos cerrados.')}
+function recFail(text){
+  fails++;const heard=$('#heard');heard.textContent=text;
+  if(fails>=2)heard.textContent+=' Usa los botones de abajo para seguir.';
+}
 $('#recBtn').onclick=()=>{
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  const heard=$('#heard'),btn=$('#recBtn');
-  if(!SR){heard.innerHTML='<span class="muted">Este navegador no puede escuchar. Responde abajo con los botones.</span>';return}
-  let rec;try{rec=new SR()}catch(e){heard.textContent='Micrófono no disponible. Responde abajo.';return}
-  rec.lang='es-ES';rec.interimResults=true;rec.continuous=true;let txt='',gotAny=false;
-  rec.onresult=e=>{txt=Array.from(e.results).map(r=>r[0].transcript).join(' ');heard.textContent=txt;gotAny=true};
-  rec.onerror=e=>{heard.textContent='Micrófono no disponible ('+e.error+'). Responde abajo.'};
-  rec.onend=()=>{btn.classList.remove('recording');btn.lastChild.textContent=' Grabar otra vez';
-    if(!gotAny)return;
-    const w=norm(txt),hit=target.filter(x=>w.includes(x)).length/target.length;
-    const bad=hit<0.7;heard.innerHTML='';heard.append(Object.assign(document.createElement('div'),{textContent:'«'+txt+'»'}),Object.assign(document.createElement('div'),{className:'muted',textContent:'Coincide el '+Math.round(hit*100)+' % de las palabras'}));
-    setTimeout(()=>speechDone(bad,bad?'Frase incompleta o confusa ('+Math.round(hit*100)+' % de palabras)':'Frase correcta ('+Math.round(hit*100)+' %)'),1600);
+  const heard=$('#heard'),btn=$('#recBtn'),label=btn.lastChild;
+  if(recOn){try{rec.stop()}catch(e){}return}
+  if(!SR){recFail('Este navegador no puede escuchar (prueba con Chrome o Safari).');return}
+  try{speechSynthesis.cancel()}catch(e){}
+  let finalTxt='',interim='',fatal=false;const t0=Date.now(),WIN=7000;
+  const begin=()=>{
+    rec=new SR();rec.lang='es-ES';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+    rec.onresult=e=>{interim='';for(let i=e.resultIndex;i<e.results.length;i++){const tr=e.results[i][0].transcript;if(e.results[i].isFinal)finalTxt+=' '+tr;else interim+=' '+tr}heard.textContent=(finalTxt+interim).trim()||'…'};
+    rec.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error)){fatal=true;recFail('No tengo permiso para el micrófono. Actívalo en los ajustes del navegador o responde abajo.')}};
+    rec.onend=()=>{
+      const txt=(finalTxt+interim).trim();
+      /* en muchos móviles el micro se corta solo: si aún no ha dicho nada y queda tiempo, vuelve a escuchar */
+      if(!fatal&&recOn&&!txt&&Date.now()-t0<WIN){try{begin()}catch(e){}return}
+      recOn=false;btn.classList.remove('recording');label.textContent=' Grabar otra vez';
+      if(fatal)return;
+      if(!txt){recFail('No te he oído. Acerca el móvil a la boca y pulsa Grabar otra vez.');return}
+      const w=norm(txt),hit=target.filter(x=>w.includes(x)).length/target.length,bad=hit<0.7;
+      heard.innerHTML='';heard.append(Object.assign(document.createElement('div'),{textContent:'«'+txt+'»'}),Object.assign(document.createElement('div'),{className:'muted',textContent:'Coincide el '+Math.round(hit*100)+' % de las palabras'}));
+      setTimeout(()=>speechDone(bad,bad?'Frase incompleta o confusa ('+Math.round(hit*100)+' % de palabras)':'Frase correcta ('+Math.round(hit*100)+' %)'),1600);
+    };
+    rec.start();
   };
-  try{rec.start();btn.classList.add('recording');btn.lastChild.textContent=' Escuchando… (6 s)';heard.textContent='…';setTimeout(()=>{try{rec.stop()}catch(e){}},6000)}catch(e){heard.textContent='No se ha podido usar el micrófono. Responde abajo.'}
+  recOn=true;btn.classList.add('recording');label.textContent=' Escuchando… (pulsa para parar)';heard.textContent='Habla ahora…';
+  setTimeout(()=>{try{begin()}catch(e){recOn=false;btn.classList.remove('recording');label.textContent=' Grabar la frase';recFail('No se ha podido usar el micrófono.')}},250);
+  setTimeout(()=>{if(recOn){try{rec.stop()}catch(e){}}},WIN+300);
 };
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>speechDone(b.dataset.sp==='1',b.dataset.sp==='1'?'Habla alterada (observado)':'Habla normal (observado)'));
 
@@ -328,7 +373,7 @@ function result(){
     '<a class="btn green" id="waBtn" target="_blank" rel="noopener">Avisar a la familia por WhatsApp</a>'+
     '<button class="btn ghost" id="again">Repetir el test</button>';
   $('#waBtn').href=wa();
-  $('#again').onclick=()=>{clearInterval(tick);R.face=R.speech=R.arm=null;show('s-home')};
+  $('#again').onclick=()=>{clearInterval(tick);R.face=R.speech=R.arm=null;fails=0;$('#heard').innerHTML='<span class="muted">Aquí aparecerá lo que diga…</span>';$('#recBtn').lastChild.textContent=' Grabar la frase';show('s-home')};
   try{navigator.geolocation.getCurrentPosition(p=>{geo='https://maps.google.com/?q='+p.coords.latitude.toFixed(5)+','+p.coords.longitude.toFixed(5);$('#waBtn').href=wa()},()=>{},{timeout:8000})}catch(e){}
   say(bad?'Atención. Posibles signos de ictus. Llama al uno uno dos ahora.':'No se ven signos claros. Si tienes dudas, llama al uno uno dos.');
 }
