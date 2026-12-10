@@ -1,5 +1,5 @@
 /* NeuroCheck: guarda la app en el móvil para que abra al instante y funcione sin internet */
-const CACHE='neurocheck-v3';
+const CACHE='neurocheck-v4';
 const CORE=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png',
   './lib/vision_bundle.mjs','./lib/face_landmarker.task','./lib/wasm/vision_wasm_internal.js','./lib/wasm/vision_wasm_internal.wasm'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
