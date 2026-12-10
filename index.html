@@ -166,6 +166,19 @@ input[type=time]{width:100%;min-height:52px;margin-top:10px;font-size:16px;font-
   <p class="muted" style="margin-top:14px">NeuroCheck no sustituye a un médico. Si tienes cualquier duda, llama al 112.</p>
 </section>
 </main>
+<style>
+.pm{position:fixed;inset:0;background:rgba(10,14,20,.55);display:none;align-items:flex-end;justify-content:center;z-index:20;padding:16px}
+.pm.on{display:flex}
+.pm .box{background:var(--bg);color:var(--ink);border-radius:22px;padding:22px 20px;max-width:520px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.pm .ico{font-size:40px;line-height:1}.pm h2{font-size:24px;margin:10px 0 6px}.pm p{margin:0 0 14px}
+.pm .help{background:var(--card);border-radius:14px;padding:12px 14px;font-size:15px;margin-bottom:14px}
+.pm .stack{display:grid;gap:10px}
+</style>
+<div class="pm" id="pm" role="dialog" aria-modal="true" aria-labelledby="pmT"><div class="box">
+  <div class="ico" id="pmI">🎤</div><h2 id="pmT"></h2><p id="pmP"></p>
+  <div class="help" id="pmH" hidden></div>
+  <div class="stack"><button class="btn" id="pmOk">Dar permiso</button><button class="btn ghost" id="pmNo">Ahora no, responder con botones</button></div>
+</div></div>
 
 <script type="module">
 {
@@ -179,11 +192,43 @@ const fmt=d=>d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 let useNow=true;
 $('#w-now').onclick=()=>{useNow=true;$('#w-now').classList.add('sel');$('#w-before').classList.remove('sel');$('#w-time').hidden=true};
 $('#w-before').onclick=()=>{useNow=false;$('#w-before').classList.add('sel');$('#w-now').classList.remove('sel');const t=$('#w-time');t.hidden=false;if(!t.value)t.value=fmt(new Date(Date.now()-15*60000));t.focus()};
-$('#go').onclick=()=>{
+$('#go').onclick=async()=>{
+  const mot=askMotion(); /* en iPhone tiene que pedirse justo al pulsar */
   R.onset=new Date();
   if(!useNow&&$('#w-time').value){const[h,m]=$('#w-time').value.split(':').map(Number);const d=new Date();d.setHours(h,m,0,0);if(d>new Date())d.setDate(d.getDate()-1);R.onset=d}
-  show('s-face');say('Prueba uno. Pídele que sonría enseñando los dientes. La app lo detecta sola.');startFace();
+  show('s-face');camMsg.textContent='Pidiendo permiso para la cámara y el micrófono…';
+  try{if(navigator.mediaDevices)await askAV(true,true)}catch(e){try{await askAV(true,false)}catch(e2){}}
+  motionOK=await mot;
+  say('Prueba uno. Pídele que sonría enseñando los dientes. La app lo detecta sola.');startFace();
 };
+let motionOK=null;
+
+/* ---- permisos: el navegador muestra su propio aviso para pedirlos ---- */
+const PK={camera:{i:'📷',n:'la cámara',why:'para ver la sonrisa'},microphone:{i:'🎤',n:'el micrófono',why:'para escuchar la frase'},motion:{i:'💪',n:'el sensor de movimiento',why:'para notar si el brazo cae'}};
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const permState=async n=>{try{return (await navigator.permissions.query({name:n})).state}catch(e){return 'prompt'}};
+async function askAV(video,audio){const st=await navigator.mediaDevices.getUserMedia({video:video?{facingMode:'user'}:false,audio:!!audio});st.getTracks().forEach(t=>t.stop())}
+function askMotion(){if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')return DeviceOrientationEvent.requestPermission().then(p=>p==='granted').catch(()=>false);return Promise.resolve(true)}
+function blockedHelp(kind){
+  const n=PK[kind].n;
+  if(kind==='motion')return 'Tu móvil lo tiene bloqueado. En iPhone: cierra Safari del todo, vuelve a abrir la web y pulsa «Permitir» cuando salga el aviso.';
+  return isIOS?'Tu navegador lo tiene bloqueado. En iPhone: toca «aA» a la izquierda de la dirección → Ajustes del sitio web → '+(kind==='camera'?'Cámara':'Micrófono')+' → Permitir. Luego pulsa «Dar permiso».'
+              :'Tu navegador lo tiene bloqueado. Toca el candado 🔒 o el icono de ajustes junto a la dirección → Permisos → activa '+n+'. Luego pulsa «Dar permiso».';
+}
+async function permDialog(kind,after){
+  const k=PK[kind];$('#pmI').textContent=k.i;$('#pmT').textContent='NeuroCheck necesita '+k.n;
+  $('#pmP').textContent='Lo usamos solo '+k.why+'. No se graba ni se envía nada. Pulsa «Dar permiso» y acepta el aviso del navegador.';
+  const st=kind==='motion'?'prompt':await permState(kind);
+  const h=$('#pmH');h.hidden=st!=='denied';h.textContent=st==='denied'?blockedHelp(kind):'';
+  $('#pm').classList.add('on');say('Necesito permiso para usar '+k.n+'.');
+  $('#pmNo').onclick=()=>$('#pm').classList.remove('on');
+  $('#pmOk').onclick=async()=>{
+    let ok=true;
+    try{if(kind==='motion')ok=await askMotion();else await askAV(kind==='camera',kind==='microphone')}catch(e){ok=false}
+    if(ok){$('#pm').classList.remove('on');after&&after()}
+    else{h.hidden=false;h.textContent=blockedHelp(kind)}
+  };
+}
 
 /* ---- prueba 1: cara con MediaPipe ---- */
 let fl=null,modelP=null,stream=null,raf=0,lastT=0,smileStart=0,buf=[],analyzing=false,faceClosed=false;
@@ -263,7 +308,9 @@ async function startFace(){
     vid.srcObject=stream;await vid.play();$('#faceGo').disabled=false;
     if(fl.__mode!=='VIDEO'){await fl.setOptions({runningMode:'VIDEO'});fl.__mode='VIDEO'}
     cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
-  }catch(e){camMsg.textContent='La cámara en directo no está disponible. Haz una foto o responde abajo.'}
+  }catch(e){
+    if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'||(e.name!=='NotFoundError'&&await permState('camera')!=='granted'))){camMsg.textContent='Falta el permiso de la cámara.';permDialog('camera',startFace)}
+    else camMsg.textContent='La cámara en directo no está disponible. Haz una foto o responde abajo.'}
 }
 function stopCam(){cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
 function faceDone(bad,why){if(faceClosed)return;faceClosed=true;R.face={bad,why};stopCam();show('s-speech');say('Prueba dos. Pulsa grabar y pídele que repita la frase.')}
@@ -303,17 +350,18 @@ function recFail(text){
   fails++;const heard=$('#heard');heard.textContent=text;
   if(fails>=2)heard.textContent+=' Usa los botones de abajo para seguir.';
 }
-$('#recBtn').onclick=()=>{
+$('#recBtn').onclick=async()=>{
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   const heard=$('#heard'),btn=$('#recBtn'),label=btn.lastChild;
   if(recOn){try{rec.stop()}catch(e){}return}
   if(!SR){recFail('Este navegador no puede escuchar (prueba con Chrome o Safari).');return}
   try{speechSynthesis.cancel()}catch(e){}
+  if(await permState('microphone')!=='granted'){try{await askAV(false,true)}catch(e){permDialog('microphone',()=>$('#recBtn').click());return}}
   let finalTxt='',interim='',fatal=false;const t0=Date.now(),WIN=7000;
   const begin=()=>{
     rec=new SR();rec.lang='es-ES';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
     rec.onresult=e=>{interim='';for(let i=e.resultIndex;i<e.results.length;i++){const tr=e.results[i][0].transcript;if(e.results[i].isFinal)finalTxt+=' '+tr;else interim+=' '+tr}heard.textContent=(finalTxt+interim).trim()||'…'};
-    rec.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error)){fatal=true;recFail('No tengo permiso para el micrófono. Actívalo en los ajustes del navegador o responde abajo.')}};
+    rec.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error)){fatal=true;heard.textContent='Falta el permiso del micrófono.';permDialog('microphone',()=>$('#recBtn').click())}};
     rec.onend=()=>{
       const txt=(finalTxt+interim).trim();
       /* en muchos móviles el micro se corta solo: si aún no ha dicho nada y queda tiempo, vuelve a escuchar */
@@ -337,7 +385,7 @@ document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>speechDone(b.dat
 function armDone(bad,why){R.arm={bad,why};result()}
 $('#armGo').onclick=async()=>{
   const info=$('#armInfo'),btn=$('#armGo');
-  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')throw 0}}catch(e){info.textContent='Sensor no disponible. Responde abajo.';return}
+  if(!(await askMotion())){info.textContent='Falta el permiso del sensor de movimiento.';permDialog('motion',()=>$('#armGo').click());return}
   let base=null,maxDev=0,got=false;
   const on=e=>{if(e.beta==null)return;got=true;if(!base)base={b:e.beta,g:e.gamma};
     const db=e.beta-base.b,dg=e.gamma-base.g,dev=Math.max(Math.abs(db),Math.abs(dg));maxDev=Math.max(maxDev,dev);
