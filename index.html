@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroCheck</title>
+<meta name="claude:search" content="Prototipo de app móvil que guía un test rápido de señales de ictus en tres pruebas: sonrisa con la cámara, repetir una frase y mantener el brazo estirado. Al final muestra un resultado verde o rojo con un botón para llamar al 112 y avisar a la familia. Parecido a una app de primeros auxilios o de emergencias.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calmado, clínico, claro para alguien con nervios
+   IDEA: una tarjeta de primeros auxilios que te habla y te guía paso a paso
+   PICTURE: la propia prueba en marcha (cámara con puntos, frase grande, brazo), y un pulso que late
+   COLOUR and TYPE: blanco y tinta, azul sanitario para guiar, rojo solo para la alarma; Atkinson Hyperlegible
+   LAYOUT: una columna de móvil, un paso por pantalla, botones enormes abajo */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#12161c,#eef1f5);--soft:light-dark(#5a6270,#9aa3b2);--line:light-dark(#e3e7ee,#262c36);--card:light-dark(#f4f6fa,#171b22);--blue:light-dark(#1450d2,#5b8cff);--red:#d7262e;--green:light-dark(#18864b,#37c27a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.08;text-wrap:balance;margin:0}
+.wrap{max-width:560px;margin:0 auto;padding:18px 18px 120px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;border:0;border-radius:16px;font-weight:700;font-size:19px;line-height:1.2;font-family:inherit;cursor:pointer;background:var(--blue);color:#fff;text-decoration:none;padding:14px}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.red{background:var(--red)}.btn.green{background:var(--green)}
+.btn:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.muted{color:var(--soft);font-size:15px}
+.screen{display:none}.screen.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:19px}
+.sos{font-weight:700;color:var(--red);text-decoration:none;border:2px solid var(--red);border-radius:999px;padding:6px 14px;font-size:15px}
+.steps{display:flex;gap:6px;margin:4px 0 18px}.steps i{flex:1;height:6px;border-radius:6px;background:var(--line)}.steps i.done{background:var(--blue)}
+</style>
+<header class="top">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="var(--blue)"/><path d="M5 17h6l2-5 4 10 3-7 2 2h5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>NeuroCheck</div>
+  <a class="sos" href="tel:112">Llamar 112</a>
+</header>
+
+<!-- INICIO -->
+<style>
+.hero{position:relative;height:200px;margin:6px 0 18px;border-radius:22px;background:var(--card);overflow:hidden}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.pulse{stroke-dasharray:600;stroke-dashoffset:600;animation:draw 2.4s ease-in-out infinite}
+@keyframes draw{60%,100%{stroke-dashoffset:0}}
+.when{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:16px}
+.when label{font-weight:700;display:block;margin-bottom:10px}
+.opt{min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;font-size:16px;font-family:inherit;cursor:pointer}
+.opt.sel{border-color:var(--blue);color:var(--blue)}
+input[type=time]{width:100%;min-height:52px;margin-top:10px;font-size:16px;font-family:inherit;border-radius:12px;border:2px solid var(--line);padding:0 12px;background:var(--bg);color:var(--ink)}
+.learn{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.learn summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.fast{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:8px}
+.fast div{background:var(--card);border-radius:14px;padding:12px}.fast b{display:block;font-size:22px;color:var(--blue)}
+</style>
+<main class="wrap">
+<section class="screen on" id="s-home">
+  <div class="hero"><svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <ellipse cx="200" cy="100" rx="78" ry="64" fill="var(--bg)" stroke="var(--line)" stroke-width="3"/>
+    <path d="M200 40v120M160 60c-20 10-22 40-6 50M240 60c20 10 22 40 6 50M150 120c10 18 34 22 50 14M250 120c-10 18-34 22-50 14" fill="none" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/>
+    <path class="pulse" d="M20 110h110l14-34 22 68 18-48 12 14h184" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg></div>
+  <h1 style="font-size:clamp(30px,8vw,42px)">¿Puede ser un ictus? Compruébalo en 60 segundos</h1>
+  <p class="muted" style="margin:10px 0 0">Tres pruebas guiadas con el móvil: sonrisa, habla y brazo. La app te habla en voz alta.</p>
+  <div class="when">
+    <label>¿Cuándo empezaron los síntomas?</label>
+    <div class="row"><button class="opt sel" id="w-now">Ahora mismo</button><button class="opt" id="w-before">Antes, a las…</button></div>
+    <input type="time" id="w-time" hidden aria-label="Hora de inicio">
+  </div>
+  <button class="btn" id="go">Empezar test</button>
+  <p class="muted" style="margin-top:12px">NeuroCheck no hace diagnósticos: te ayuda a no perder tiempo. Ante cualquier duda, llama al <b>112</b>.</p>
+  <details class="learn"><summary>Aprende los síntomas del ictus</summary>
+    <div class="fast"><div><b>Cara</b>Un lado de la boca cae al sonreír.</div><div><b>Brazo</b>Un brazo pierde fuerza y cae.</div><div><b>Habla</b>Habla raro, arrastra palabras o no entiende.</div><div><b>Tiempo</b>Llama al 112 y apunta la hora.</div></div>
+    <p class="muted">También pueden aparecer pérdida de equilibrio o de visión de golpe.</p>
+  </details>
+</section>
+
+<!-- PRUEBA 1: CARA -->
+<style>
+.cam{position:relative;aspect-ratio:3/4;border-radius:22px;overflow:hidden;background:#0b0e13;margin-bottom:14px}
+.cam video,.cam canvas,.cam img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mirror{transform:scaleX(-1)}
+.cam .msg{position:absolute;inset:auto 12px 12px;background:rgba(0,0,0,.6);color:#fff;border-radius:12px;padding:10px 12px;font-size:15px}
+.meter{margin:6px 0 16px}.meter .bar{height:14px;border-radius:8px;background:var(--line);overflow:hidden}
+.meter .fill{height:100%;width:0;background:var(--green);transition:width .2s}
+.meter .lab{display:flex;justify-content:space-between;font-size:15px;margin-bottom:6px}
+.manual{margin-top:16px;padding:16px;border-radius:16px;background:var(--card)}
+.manual p{margin:0 0 12px;font-weight:700}
+</style>
+<section class="screen" id="s-face">
+  <div class="steps"><i class="done"></i><i></i><i></i></div>
+  <h2 style="font-size:30px">1 · Sonrisa 😊</h2>
+  <p class="muted">Pon la cámara frente a su cara y pídele que <b>sonría enseñando los dientes</b>.</p>
+  <div class="cam" id="cam"><video id="vid" class="mirror" playsinline muted></video><canvas id="ov" class="mirror"></canvas><div class="msg" id="camMsg">Cargando la IA de la cara…</div></div>
+  <div class="meter"><div class="lab"><span>Simetría de la sonrisa</span><b id="symTxt">–</b></div><div class="bar"><div class="fill" id="symBar"></div></div></div>
+  <button class="btn" id="faceGo" disabled>Analizar sonrisa (3 s)</button>
+  <label class="btn ghost" id="photoBtn" style="margin-top:10px" hidden>Hacer una foto de la sonrisa<input type="file" accept="image/*" capture="user" id="photo" hidden></label>
+  <div class="manual"><p>¿O lo ves tú? ¿Un lado de la boca o de la cara está caído?</p>
+    <div class="row"><button class="btn red" data-face="1">Sí, caído</button><button class="btn ghost" data-face="0">No, igual</button></div></div>
+</section>
+
+<!-- PRUEBA 2: HABLA -->
+<style>
+.phrase{font-size:clamp(26px,7vw,34px);font-weight:700;line-height:1.15;padding:22px;border-radius:20px;background:var(--card);margin:14px 0}
+.heard{min-height:56px;padding:12px 14px;border:2px dashed var(--line);border-radius:14px;margin-bottom:14px;font-size:18px}
+.rec{width:12px;height:12px;border-radius:50%;background:#fff;display:inline-block}
+.recording .rec{background:var(--red);animation:blink 1s infinite}@keyframes blink{50%{opacity:.2}}
+</style>
+<section class="screen" id="s-speech">
+  <div class="steps"><i class="done"></i><i class="done"></i><i></i></div>
+  <h2 style="font-size:30px">2 · Habla 🗣️</h2>
+  <p class="muted">Pídele que repita esta frase en voz alta:</p>
+  <div class="phrase" id="phrase">Hoy hace un buen día para pasear</div>
+  <div class="heard" id="heard"><span class="muted">Aquí aparecerá lo que diga…</span></div>
+  <button class="btn" id="recBtn"><span class="rec"></span> Grabar la frase</button>
+  <div class="manual"><p>¿La ha repetido bien, sin arrastrar ni equivocarse de palabras?</p>
+    <div class="row"><button class="btn ghost" data-sp="0">Sí, bien</button><button class="btn red" data-sp="1">No, raro</button></div></div>
+</section>
+
+<!-- PRUEBA 3: BRAZO -->
+<style>
+.arm{position:relative;height:220px;border-radius:22px;background:var(--card);margin:14px 0;overflow:hidden}
+.arm svg{position:absolute;inset:0;width:100%;height:100%}
+#phone{transition:transform .15s;transform-origin:200px 110px}
+.count{position:absolute;top:12px;right:16px;font-size:44px;font-weight:700;color:var(--blue)}
+</style>
+<section class="screen" id="s-arm">
+  <div class="steps"><i class="done"></i><i class="done"></i><i class="done"></i></div>
+  <h2 style="font-size:30px">3 · Brazo 💪</h2>
+  <p class="muted">Que sujete el móvil <b>con la palma hacia arriba</b>, el brazo estirado al frente y los ojos cerrados durante 10 segundos.</p>
+  <div class="arm"><svg viewBox="0 0 400 220" aria-hidden="true">
+    <path d="M40 120h150" stroke="var(--soft)" stroke-width="22" stroke-linecap="round"/>
+    <g id="phone"><rect x="180" y="96" width="70" height="28" rx="6" fill="var(--blue)"/><rect x="186" y="101" width="58" height="18" rx="3" fill="#fff" opacity=".85"/></g>
+    <line x1="20" y1="150" x2="380" y2="150" stroke="var(--line)" stroke-dasharray="6 8" stroke-width="2"/>
+  </svg><div class="count" id="count">10</div></div>
+  <p class="muted" id="armInfo">Inclinación: –</p>
+  <button class="btn" id="armGo">Empezar 10 segundos</button>
+  <div class="manual"><p>¿O lo ves tú? ¿Un brazo cae o se gira hacia abajo?</p>
+    <div class="row"><button class="btn red" data-arm="1">Sí, cae</button><button class="btn ghost" data-arm="0">No, aguanta</button></div></div>
+</section>
+
+<!-- RESULTADO -->
+<style>
+.res{border-radius:24px;padding:24px 20px;color:#fff;margin-bottom:16px}
+.res.bad{background:var(--red)}.res.ok{background:var(--green)}
+.res h2{font-size:clamp(30px,8vw,40px)}
+.clock{font-size:clamp(44px,13vw,64px);font-weight:700;line-height:1;margin:14px 0 2px;font-variant-numeric:tabular-nums}
+.list{list-style:none;padding:0;margin:0 0 16px}.list li{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.tag{font-weight:700;white-space:nowrap}.tag.b{color:var(--red)}.tag.g{color:var(--green)}
+.stack{display:grid;gap:10px}
+</style>
+<section class="screen" id="s-result">
+  <div class="res" id="resBox"></div>
+  <ul class="list" id="resList"></ul>
+  <div class="stack" id="resActions"></div>
+  <p class="muted" style="margin-top:14px">NeuroCheck no sustituye a un médico. Si tienes cualquier duda, llama al 112.</p>
+</section>
+</main>
+
+<script type="module">
+{
+const $=s=>document.querySelector(s);
+const show=id=>{document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id===id));scrollTo(0,0)};
+const say=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=.95;speechSynthesis.speak(u)}catch(e){}};
+const R={face:null,speech:null,arm:null,onset:new Date()};
+const fmt=d=>d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+
+/* ---- inicio ---- */
+let useNow=true;
+$('#w-now').onclick=()=>{useNow=true;$('#w-now').classList.add('sel');$('#w-before').classList.remove('sel');$('#w-time').hidden=true};
+$('#w-before').onclick=()=>{useNow=false;$('#w-before').classList.add('sel');$('#w-now').classList.remove('sel');const t=$('#w-time');t.hidden=false;if(!t.value)t.value=fmt(new Date(Date.now()-15*60000));t.focus()};
+$('#go').onclick=()=>{
+  R.onset=new Date();
+  if(!useNow&&$('#w-time').value){const[h,m]=$('#w-time').value.split(':').map(Number);const d=new Date();d.setHours(h,m,0,0);if(d>new Date())d.setDate(d.getDate()-1);R.onset=d}
+  show('s-face');say('Prueba uno. Pídele que sonría enseñando los dientes.');startFace();
+};
+
+/* ---- prueba 1: cara con MediaPipe ---- */
+let fl=null,stream=null,raf=0,live=null,sampling=null;
+const vid=$('#vid'),ov=$('#ov'),ctx=ov.getContext('2d');
+async function loadModel(){
+  if(fl)return fl;
+  const {FaceLandmarker,FilesetResolver}=await import('./lib/vision_bundle.mjs');
+  const files=await FilesetResolver.forVisionTasks(new URL('./lib/wasm',location.href).href);
+  const opts=d=>({baseOptions:{modelAssetPath:new URL('./lib/face_landmarker.task',location.href).href,delegate:d},outputFaceBlendshapes:true,runningMode:'VIDEO',numFaces:1});
+  try{fl=await FaceLandmarker.createFromOptions(files,opts('GPU'))}catch(e){fl=await FaceLandmarker.createFromOptions(files,opts('CPU'))}
+  return fl;
+}
+/* mide la asimetría: comisuras de la boca respecto a la línea de los ojos + puntuación de sonrisa izq/dcha */
+function measure(res){
+  const L=res.faceLandmarks&&res.faceLandmarks[0];if(!L)return null;
+  const eL=L[33],eR=L[263],mL=L[61],mR=L[291];
+  const ex=eR.x-eL.x,ey=eR.y-eL.y,d=Math.hypot(ex,ey)||1;
+  const below=p=>((p.x-eL.x)*(-ey)+(p.y-eL.y)*ex)/d/d; /* distancia perpendicular, normalizada */
+  const geo=Math.abs(below(mL)-below(mR));
+  const cat=(res.faceBlendshapes&&res.faceBlendshapes[0]?res.faceBlendshapes[0].categories:[]);
+  const g=n=>(cat.find(c=>c.categoryName===n)||{score:0}).score;
+  const sL=g('mouthSmileLeft'),sR=g('mouthSmileRight');
+  const smile=Math.max(sL,sR),diff=Math.abs(sL-sR);
+  const score=Math.max(geo/0.07,smile>0.25?diff/0.3:0); /* 1 = umbral de alarma */
+  return {L,geo,smile,diff,score};
+}
+function drawPts(m){
+  ov.width=vid.videoWidth||ov.clientWidth;ov.height=vid.videoHeight||ov.clientHeight;
+  ctx.clearRect(0,0,ov.width,ov.height);if(!m)return;
+  const W=ov.width,H=ov.height,P=i=>[m.L[i].x*W,m.L[i].y*H];
+  ctx.fillStyle='rgba(91,140,255,.55)';
+  for(let i=0;i<m.L.length;i+=4){const[x,y]=P(i);ctx.fillRect(x-1.5,y-1.5,3,3)}
+  const bad=m.score>=1;ctx.strokeStyle=bad?'#ff4d55':'#37c27a';ctx.lineWidth=4;
+  [[33,263],[61,291]].forEach(([a,b])=>{const[x1,y1]=P(a),[x2,y2]=P(b);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()});
+  [61,291].forEach(i=>{const[x,y]=P(i);ctx.fillStyle=bad?'#ff4d55':'#37c27a';ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.fill()});
+}
+function setMeter(m){
+  if(!m){$('#symTxt').textContent='sin cara';$('#symBar').style.width='0';return}
+  const pct=Math.round(Math.max(0,Math.min(100,100-m.score*50)));
+  $('#symTxt').textContent=pct+' %';$('#symBar').style.width=pct+'%';
+  $('#symBar').style.background=m.score>=1?'var(--red)':'var(--green)';
+}
+function loop(){
+  if(!fl||vid.readyState<2){raf=requestAnimationFrame(loop);return}
+  let m=null;try{m=measure(fl.detectForVideo(vid,performance.now()))}catch(e){}
+  live=m;drawPts(m);setMeter(m);if(!sampling)$('#camMsg').textContent=m?(m.smile>0.25?'Cara detectada · sonriendo':'Cara detectada: pídele que sonría'):'Acerca la cámara a la cara';if(sampling&&m&&m.smile>0.25)sampling.push(m);
+  raf=requestAnimationFrame(loop);
+}
+async function startFace(){
+  const msg=$('#camMsg');msg.hidden=false;msg.textContent='Cargando la IA de la cara…';
+  try{await loadModel()}catch(e){msg.textContent='No se ha podido cargar la IA aquí. Responde abajo con los botones.';return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640}},audio:false});
+    vid.srcObject=stream;await vid.play();msg.textContent='Cámara lista: busca la cara…';
+    $('#faceGo').disabled=false;loop();
+  }catch(e){
+    msg.textContent='La cámara en directo no está disponible. Haz una foto de la sonrisa o responde abajo.';
+    $('#photoBtn').hidden=false;
+  }
+}
+function stopCam(){cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
+function faceDone(bad,why){R.face={bad,why};stopCam();show('s-speech');say('Prueba dos. Pídele que repita la frase: hoy hace un buen día para pasear.')}
+$('#faceGo').onclick=()=>{
+  sampling=[];$('#faceGo').disabled=true;$('#faceGo').textContent='Analizando… que siga sonriendo';
+  setTimeout(()=>{
+    const s=sampling;sampling=null;$('#faceGo').disabled=false;$('#faceGo').textContent='Analizar sonrisa (3 s)';
+    if(s.length<5){$('#camMsg').textContent='No se ve una sonrisa clara. Que sonría más fuerte y repite.';say('No veo bien la sonrisa. Repite.');return}
+    const avg=s.reduce((a,m)=>a+m.score,0)/s.length;
+    faceDone(avg>=1,avg>=1?'Un lado de la boca sube menos (simetría '+Math.round(100-avg*50)+' %)':'Sonrisa simétrica');
+  },3000);
+};
+$('#photo').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const img=new Image();img.src=URL.createObjectURL(f);await img.decode();
+  const box=$('#cam');box.querySelectorAll('img').forEach(i=>i.remove());box.prepend(img);vid.hidden=true;ov.classList.remove('mirror');
+  try{await fl.setOptions({runningMode:'IMAGE'});const m=measure(fl.detect(img));
+    ov.width=img.naturalWidth;ov.height=img.naturalHeight;
+    const c=ctx;const W=ov.width,H=ov.height;c.clearRect(0,0,W,H);
+    if(!m){$('#camMsg').textContent='No encuentro la cara en la foto. Prueba otra.';return}
+    Object.defineProperty(vid,'videoWidth',{value:W,configurable:true});Object.defineProperty(vid,'videoHeight',{value:H,configurable:true});
+    drawPts(m);setMeter(m);
+    if(m.smile<0.25){$('#camMsg').textContent='No se ve sonrisa en la foto. Haz otra sonriendo.';return}
+    setTimeout(()=>faceDone(m.score>=1,m.score>=1?'Un lado de la boca sube menos':'Sonrisa simétrica'),1400);
+  }catch(err){$('#camMsg').textContent='No se ha podido analizar la foto. Responde abajo.'}
+};
+document.querySelectorAll('[data-face]').forEach(b=>b.onclick=()=>faceDone(b.dataset.face==='1',b.dataset.face==='1'?'Cara caída (observado)':'Cara igual (observado)'));
+
+/* ---- prueba 2: habla ---- */
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zñ ]/g,' ').split(/\s+/).filter(Boolean);
+const target=norm($('#phrase').textContent);
+function speechDone(bad,why){R.speech={bad,why};show('s-arm');say('Prueba tres. Que sujete el móvil con la palma hacia arriba, el brazo estirado y los ojos cerrados.')}
+$('#recBtn').onclick=()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const heard=$('#heard'),btn=$('#recBtn');
+  if(!SR){heard.innerHTML='<span class="muted">Este navegador no puede escuchar. Responde abajo con los botones.</span>';return}
+  let rec;try{rec=new SR()}catch(e){heard.textContent='Micrófono no disponible. Responde abajo.';return}
+  rec.lang='es-ES';rec.interimResults=true;rec.continuous=true;let txt='',gotAny=false;
+  rec.onresult=e=>{txt=Array.from(e.results).map(r=>r[0].transcript).join(' ');heard.textContent=txt;gotAny=true};
+  rec.onerror=e=>{heard.textContent='Micrófono no disponible ('+e.error+'). Responde abajo.'};
+  rec.onend=()=>{btn.classList.remove('recording');btn.lastChild.textContent=' Grabar otra vez';
+    if(!gotAny)return;
+    const w=norm(txt),hit=target.filter(x=>w.includes(x)).length/target.length;
+    const bad=hit<0.7;heard.innerHTML='';heard.append(Object.assign(document.createElement('div'),{textContent:'«'+txt+'»'}),Object.assign(document.createElement('div'),{className:'muted',textContent:'Coincide el '+Math.round(hit*100)+' % de las palabras'}));
+    setTimeout(()=>speechDone(bad,bad?'Frase incompleta o confusa ('+Math.round(hit*100)+' % de palabras)':'Frase correcta ('+Math.round(hit*100)+' %)'),1600);
+  };
+  try{rec.start();btn.classList.add('recording');btn.lastChild.textContent=' Escuchando… (6 s)';heard.textContent='…';setTimeout(()=>{try{rec.stop()}catch(e){}},6000)}catch(e){heard.textContent='No se ha podido usar el micrófono. Responde abajo.'}
+};
+document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>speechDone(b.dataset.sp==='1',b.dataset.sp==='1'?'Habla alterada (observado)':'Habla normal (observado)'));
+
+/* ---- prueba 3: brazo con el sensor de movimiento ---- */
+function armDone(bad,why){R.arm={bad,why};result()}
+$('#armGo').onclick=async()=>{
+  const info=$('#armInfo'),btn=$('#armGo');
+  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')throw 0}}catch(e){info.textContent='Sensor no disponible. Responde abajo.';return}
+  let base=null,maxDev=0,got=false;
+  const on=e=>{if(e.beta==null)return;got=true;if(!base)base={b:e.beta,g:e.gamma};
+    const db=e.beta-base.b,dg=e.gamma-base.g,dev=Math.max(Math.abs(db),Math.abs(dg));maxDev=Math.max(maxDev,dev);
+    $('#phone').style.transform='rotate('+Math.max(-40,Math.min(40,dg))+'deg) translateY('+Math.max(-30,Math.min(40,-db))+'px)';
+    info.textContent='Inclinación: '+Math.round(dev)+'° (máx. '+Math.round(maxDev)+'°)'};
+  addEventListener('deviceorientation',on);btn.disabled=true;say('Empieza. Diez segundos con los ojos cerrados.');
+  let n=10;$('#count').textContent=n;
+  const t=setInterval(()=>{n--;$('#count').textContent=n;
+    if(n===8&&!got){clearInterval(t);removeEventListener('deviceorientation',on);btn.disabled=false;info.textContent='Este dispositivo no envía datos de movimiento. Responde abajo.'}
+    if(n<=0){clearInterval(t);removeEventListener('deviceorientation',on);btn.disabled=false;
+      const bad=maxDev>=20;armDone(bad,bad?'El brazo cae o se gira ('+Math.round(maxDev)+'°)':'El brazo aguanta ('+Math.round(maxDev)+'°)')}
+  },1000);
+};
+document.querySelectorAll('[data-arm]').forEach(b=>b.onclick=()=>armDone(b.dataset.arm==='1',b.dataset.arm==='1'?'Brazo cae (observado)':'Brazo aguanta (observado)'));
+
+/* ---- resultado ---- */
+let tick=0,geo='';
+function result(){
+  show('s-result');
+  const items=[['Cara',R.face],['Habla',R.speech],['Brazo',R.arm]];
+  const bad=items.some(([,r])=>r&&r.bad);
+  const box=$('#resBox');box.className='res '+(bad?'bad':'ok');
+  box.innerHTML=bad
+    ?'<h2>⚠️ Posibles signos de ictus</h2><p style="margin:8px 0 0">Llama al 112 ahora. No le des de comer ni de beber.</p><div class="clock" id="clk"></div><div>Síntomas desde las <b>'+fmt(R.onset)+'</b></div>'
+    :'<h2>No se ven signos claros</h2><p style="margin:8px 0 0">Si los síntomas siguen, empeoran o tienes dudas, llama igualmente al 112.</p><div class="clock" id="clk"></div><div>Desde las <b>'+fmt(R.onset)+'</b></div>';
+  $('#resList').innerHTML='';
+  items.forEach(([n,r])=>{const li=document.createElement('li');const a=document.createElement('span');a.textContent=n+(r?' · '+r.why:'');const b=document.createElement('span');b.className='tag '+(r&&r.bad?'b':'g');b.textContent=r&&r.bad?'Alarma':'Normal';li.append(a,b);$('#resList').append(li)});
+  const upd=()=>{const s=Math.max(0,Math.floor((Date.now()-R.onset)/1000));const c=$('#clk');if(c)c.textContent=String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+  clearInterval(tick);upd();tick=setInterval(upd,1000);
+  const wa=()=>'https://wa.me/?text='+encodeURIComponent((bad?'⚠️ NeuroCheck: posibles signos de ictus. ':'NeuroCheck: test hecho. ')+'Síntomas desde las '+fmt(R.onset)+'. '+items.map(([n,r])=>n+': '+(r&&r.bad?'ALARMA':'normal')).join(', ')+'.'+(geo?' Ubicación: '+geo:'')+(bad?' Hemos llamado al 112.':''));
+  const acts=$('#resActions');acts.innerHTML=
+    '<a class="btn red" href="tel:112" style="min-height:76px;font-size:24px">📞 Llamar al 112</a>'+
+    '<a class="btn green" id="waBtn" target="_blank" rel="noopener">Avisar a la familia por WhatsApp</a>'+
+    '<button class="btn ghost" id="again">Repetir el test</button>';
+  $('#waBtn').href=wa();
+  $('#again').onclick=()=>{clearInterval(tick);R.face=R.speech=R.arm=null;show('s-home')};
+  try{navigator.geolocation.getCurrentPosition(p=>{geo='https://maps.google.com/?q='+p.coords.latitude.toFixed(5)+','+p.coords.longitude.toFixed(5);$('#waBtn').href=wa()},()=>{},{timeout:8000})}catch(e){}
+  say(bad?'Atención. Posibles signos de ictus. Llama al uno uno dos ahora.':'No se ven signos claros. Si tienes dudas, llama al uno uno dos.');
+}
+}
+</script>
+</body>
+</html>
